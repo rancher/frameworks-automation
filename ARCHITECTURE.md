@@ -155,7 +155,7 @@ to `go-get` if omitted. Strategies in the registry today:
   `make charts`, prepends `release.yaml`).
 - `bump-remotedialer-proxy` — runs the embedded
   `bump-remotedialer-proxy.sh` against the rancher clone (updates
-  `build.yaml`, regenerates via dapper).
+  `build.yaml` and `go.mod`, regenerates via dapper).
 - `chart-bump-remotedialer-proxy` — runs the embedded
   `chart-bump-remotedialer-proxy.sh` against the chart clone (updates
   `packages/remotedialer-proxy/package.yaml`, runs `make charts`, prepends

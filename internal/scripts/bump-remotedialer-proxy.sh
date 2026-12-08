@@ -11,8 +11,8 @@
 #     enforces that via the `order` edge).
 #  2. No git operations. The bumper does one final `git add -A && git commit`
 #     after every script in the bundle has run.
-#  3. When the previous and new full versions match, exit 0 silently. The
-#     bumper uses `git status` to detect the no-op case and skips the PR.
+#  3. build.yaml and go.mod are both updated. When both are already at the
+#     target, nothing changes and the bumper's `git status` check skips the PR.
 #
 # Usage: bump-remotedialer-proxy.sh <new-version>
 #   e.g. CHART_REF=dev-v2.15 bump-remotedialer-proxy.sh v0.8.0-rc.4
@@ -60,13 +60,23 @@ if [[ -z "$PREV_FULL" || "$PREV_FULL" == "null" ]]; then
     cat ./build.yaml >&2
     exit 1
 fi
+if [[ "$PREV_FULL" != "$NEW_FULL" ]]; then
+    yq --inplace ".remoteDialerProxyVersion = \"${NEW_FULL}\"" ./build.yaml
+fi
+
+# Keep go.mod in sync with build.yaml. go.mod pins the plain app version
+# (vX.Y.Z[-rc.N]), not the chart-prefixed one. This runs even when build.yaml
+# was already current so a previously drifted go.mod gets repaired.
+# GOFLAGS=-mod=mod lets vendored repos resolve the change; tidy keeps go.sum
+# consistent for the `go generate` below.
+GOFLAGS=-mod=mod go get "github.com/rancher/remotedialer-proxy@${NEW_VERSION}"
+GOFLAGS=-mod=mod go mod tidy
+
 if [[ "$PREV_FULL" == "$NEW_FULL" ]]; then
-    echo "bump-remotedialer-proxy: already at $NEW_FULL; nothing to do"
+    echo "bump-remotedialer-proxy: build.yaml already at $NEW_FULL; go.mod synced"
     exit 0
 fi
 
-yq --inplace ".remoteDialerProxyVersion = \"${NEW_FULL}\"" ./build.yaml
-
 go generate ./...
 
-echo "bump-remotedialer-proxy: bumped to ${NEW_FULL}"
+echo "bump-remotedialer-proxy: bumped build.yaml and go.mod to ${NEW_FULL} (${NEW_VERSION})"
