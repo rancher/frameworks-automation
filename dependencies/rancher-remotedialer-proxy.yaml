@@ -4,9 +4,12 @@
 # remotedialer-proxy's release workflow stages the remotedialer-proxy chart,
 # and rancher/charts indexes it on its staging branch. There is no
 # rancher/charts dev-v2.X branch to bump, so the cascade goes straight from
-# the remotedialer-proxy tag to the rancher bump, and
-# bump-remotedialer-proxy-staging reads the chart version from the staging
-# index.
+# the remotedialer-proxy tag to the rancher bump.
+#
+# The rancher bump only updates remotedialer-proxy's go.mod (go-get). The
+# chart version in rancher's build.yaml is kept in sync by the rancher-assets
+# automation, so this cascade does not touch it. Once the chart is part of
+# rancher/rancher directly, this bump can go back to updating build.yaml.
 #
 # Rancher 2.15 and older, which still bump rancher/charts, are in
 # dependencies/rancher-remotedialer-proxy-legacy.yaml. Each rancher branch is
@@ -31,7 +34,7 @@ repos:
       | main           | v2.17         |
       | release/v2.16  | v2.16         |
     deps:
-      - {name: remotedialer-proxy, strategy: bump-remotedialer-proxy-staging}
+      - {name: remotedialer-proxy, strategy: go-get}
   remotedialer-proxy:
     kind: paired
     repo: rancher/remotedialer-proxy

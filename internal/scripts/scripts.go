@@ -30,8 +30,5 @@ var ChartBumpWebhook string
 //go:embed bump-remotedialer-proxy.sh
 var BumpRemotedialerProxy string
 
-//go:embed bump-remotedialer-proxy-staging.sh
-var BumpRemotedialerProxyStaging string
-
 //go:embed chart-bump-remotedialer-proxy.sh
 var ChartBumpRemotedialerProxy string

@@ -57,9 +57,6 @@
 #   bump-remotedialer-proxy         - runs the rancher-side remotedialer-proxy
 #                                     bump script (updates build.yaml,
 #                                     regenerates via dapper).
-#   bump-remotedialer-proxy-staging - same as bump-remotedialer-proxy, reading the
-#                                     chart version from the charts v2 staging
-#                                     index (Rancher 2.16+).
 #   chart-bump-remotedialer-proxy   - runs the chart-side remotedialer-proxy
 #                                     bump script (updates package.yaml,
 #                                     `make charts`, prepends release.yaml).
