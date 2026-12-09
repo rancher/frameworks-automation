@@ -1,6 +1,7 @@
 # rancher ← webhook, mirroring dependencies/rancher-webhook.yaml: charts v2
-# rancher minors and no chart repo; bump-webhook-staging reads the chart
-# version from the rancher/charts staging index.
+# rancher minors and no chart repo; the rancher bump is a go-get of webhook,
+# which is a no-op against the real rancher (its go.mod doesn't require webhook;
+# rancher-assets keeps build.yaml in sync). The fake bumper opens a PR anyway.
 repos:
   rancher:
     kind: leaf
@@ -11,7 +12,7 @@ repos:
       | main | v2.17 |
       | release/v2.16 | v2.16 |
     deps:
-      - {name: webhook, strategy: bump-webhook-staging}
+      - {name: webhook, strategy: go-get}
   webhook:
     kind: paired
     repo: x/webhook

@@ -13,7 +13,7 @@ stages:
       - repo: rancher
         branch: release/v2.16
         deps:
-          - {dep: webhook, module: github.com/x/webhook, version: "", strategy: bump-webhook-staging}
+          - {dep: webhook, module: github.com/x/webhook, version: "", strategy: go-get}
     tags: []
 
 issue:

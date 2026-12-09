@@ -150,6 +150,9 @@ to `go-get` if omitted. Strategies in the registry today:
 - `bump-webhook-staging` — runs the embedded `bump-webhook-staging.sh`
   against the rancher clone: same edit as `bump-webhook`, with the chart
   version read from the charts v2 `staging` index for `RANCHER_MINOR`.
+  Currently unreferenced (the charts v2 webhook configs use `go-get`, a
+  no-op, while rancher-assets owns `build.yaml`); retained until the chart is
+  part of rancher/rancher directly.
 - `chart-bump-webhook` — runs the embedded `chart-bump-webhook.sh` against
   the chart clone (updates `packages/rancher-webhook/package.yaml`, runs
   `make charts`, prepends `release.yaml`).
@@ -189,7 +192,7 @@ configs that split the rancher branches between them:
 ```
 config                                          rancher branches        DAG
 rancher-webhook-legacy(-unrc).yaml              release/v2.15 and older webhook → chart (dev-v2.X) → rancher
-rancher-webhook(-unrc).yaml                     main, release/v2.16     webhook → rancher (bump-webhook-staging)
+rancher-webhook(-unrc).yaml                     main, release/v2.16     webhook → rancher (go-get)
 ```
 
 A webhook tag lands in whichever config lists the rancher minor it pairs
@@ -203,10 +206,15 @@ the legacy ones can be deleted together with the legacy configs:
 
 - `bump-webhook` (legacy) reads rancher/charts' `index.yaml` on `CHART_REF`,
   the chart repo's `dev-v2.X` branch for the leaf minor.
-- `bump-webhook-staging` (charts v2) reads the `staging` index, which holds
-  every Rancher release line. It gets `RANCHER_MINOR` (the leaf minor
-  without the `v`, e.g. `2.17`) and only considers the entries whose
-  `catalog.cattle.io/rancher-version` starts at it (`>= 2.17.0-0 < 2.18.0-0`).
+- The charts v2 webhook configs bump rancher with plain `go-get`, which is a
+  deliberate no-op: rancher's `go.mod` does not require webhook, and its
+  `build.yaml` chart version is kept in sync by the rancher-assets automation
+  until the chart is part of rancher/rancher itself. The bumper finds nothing
+  to change, so the rancher stage is "already up to date" and the cascade ends
+  once webhook is tagged. It does not wait for rancher-assets.
+  (`bump-webhook-staging` reads the `staging` index, which holds every
+  Rancher release line, using `RANCHER_MINOR`, the leaf minor without the
+  `v`; it is not referenced for now.)
 
 ### `VERSION.md` (in each managed repo)
 
