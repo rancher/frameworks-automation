@@ -55,14 +55,15 @@ const (
 type Strategy string
 
 const (
-	StrategyGoGet                      Strategy = "go-get"
-	StrategyChartBump                  Strategy = "chart-bump"
-	StrategyBumpWebhook                Strategy = "bump-webhook"
-	StrategyBumpWebhookStaging         Strategy = "bump-webhook-staging"
-	StrategyChartBumpWebhook           Strategy = "chart-bump-webhook"
-	StrategyBumpRemotedialerProxy      Strategy = "bump-remotedialer-proxy"
-	StrategyChartBumpRemotedialerProxy Strategy = "chart-bump-remotedialer-proxy"
-	StrategyOrder                      Strategy = "order"
+	StrategyGoGet                        Strategy = "go-get"
+	StrategyChartBump                    Strategy = "chart-bump"
+	StrategyBumpWebhook                  Strategy = "bump-webhook"
+	StrategyBumpWebhookStaging           Strategy = "bump-webhook-staging"
+	StrategyChartBumpWebhook             Strategy = "chart-bump-webhook"
+	StrategyBumpRemotedialerProxy        Strategy = "bump-remotedialer-proxy"
+	StrategyBumpRemotedialerProxyStaging Strategy = "bump-remotedialer-proxy-staging"
+	StrategyChartBumpRemotedialerProxy   Strategy = "chart-bump-remotedialer-proxy"
+	StrategyOrder                        Strategy = "order"
 )
 
 // PostBundleHook names a procedure run on the working tree after every bump
@@ -314,6 +315,7 @@ func knownStrategy(s Strategy) bool {
 		StrategyBumpWebhookStaging,
 		StrategyChartBumpWebhook,
 		StrategyBumpRemotedialerProxy,
+		StrategyBumpRemotedialerProxyStaging,
 		StrategyChartBumpRemotedialerProxy,
 		StrategyOrder:
 		return true

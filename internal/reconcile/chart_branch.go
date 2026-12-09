@@ -21,7 +21,7 @@ func strategyUsesChartRef(s config.Strategy) bool {
 // strategy that reads the charts v2 staging index and needs RANCHER_MINOR to
 // pick the entry of the leaf's Rancher release line out of it.
 func strategyUsesRancherMinor(s config.Strategy) bool {
-	return s == config.StrategyBumpWebhookStaging
+	return s == config.StrategyBumpWebhookStaging || s == config.StrategyBumpRemotedialerProxyStaging
 }
 
 // rancherMinorForLeaf returns the Rancher minor of `leafBranch` without the

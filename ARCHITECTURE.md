@@ -156,6 +156,10 @@ to `go-get` if omitted. Strategies in the registry today:
 - `bump-remotedialer-proxy` — runs the embedded
   `bump-remotedialer-proxy.sh` against the rancher clone (updates
   `build.yaml` and `go.mod`, regenerates via dapper).
+- `bump-remotedialer-proxy-staging` — runs the embedded
+  `bump-remotedialer-proxy-staging.sh` against the rancher clone: same edit
+  as `bump-remotedialer-proxy`, with the chart version read from the charts
+  v2 `staging` index for `RANCHER_MINOR`.
 - `chart-bump-remotedialer-proxy` — runs the embedded
   `chart-bump-remotedialer-proxy.sh` against the chart clone (updates
   `packages/remotedialer-proxy/package.yaml`, runs `make charts`, prepends
@@ -183,16 +187,18 @@ expands to the value with the `v` prefix, so `dev-{rancher-minor}` →
 
 **Charts v2 split.** From Rancher 2.16 on, a component's release workflow
 stages its chart, rancher/charts indexes it on its `staging` branch, and
-there is no `dev-v2.X` branch to bump. Each webhook cascade therefore has two
-configs that split the rancher branches between them:
+there is no `dev-v2.X` branch to bump. The webhook and remotedialer-proxy
+cascades therefore each have two configs that split the rancher branches between them:
 
 ```
 config                                          rancher branches        DAG
 rancher-webhook-legacy(-unrc).yaml              release/v2.15 and older webhook → chart (dev-v2.X) → rancher
 rancher-webhook(-unrc).yaml                     main, release/v2.16     webhook → rancher (bump-webhook-staging)
+rancher-remotedialer-proxy-legacy(-unrc).yaml   release/v2.15 and older remotedialer-proxy → chart (dev-v2.X) → rancher
+rancher-remotedialer-proxy(-unrc).yaml          main, release/v2.16     remotedialer-proxy → rancher (bump-remotedialer-proxy-staging)
 ```
 
-A webhook tag lands in whichever config lists the rancher minor it pairs
+A webhook (or remotedialer-proxy) tag lands in whichever config lists the rancher minor it pairs
 with (pass 1 skips a config whose leaf table doesn't list it). The cascade
 workflows pass both configs as `-config=a,b`, and the reconciler runs the
 one whose leaf `version-md` lists `-leaf-branch`. A new rancher minor goes
@@ -201,11 +207,11 @@ in the charts v2 config only.
 The legacy and charts v2 configs use separate rancher-side strategies, so
 the legacy ones can be deleted together with the legacy configs:
 
-- `bump-webhook` (legacy) reads rancher/charts' `index.yaml` on `CHART_REF`,
+- `bump-webhook` and `bump-remotedialer-proxy` (legacy) read rancher/charts' `index.yaml` on `CHART_REF`,
   the chart repo's `dev-v2.X` branch for the leaf minor.
-- `bump-webhook-staging` (charts v2) reads the `staging` index, which holds
-  every Rancher release line. It gets `RANCHER_MINOR` (the leaf minor
-  without the `v`, e.g. `2.17`) and only considers the entries whose
+- `bump-webhook-staging` and `bump-remotedialer-proxy-staging` (charts v2) read the `staging` index, which holds
+  every Rancher release line. They get `RANCHER_MINOR` (the leaf minor
+  without the `v`, e.g. `2.17`) and only consider the entries whose
   `catalog.cattle.io/rancher-version` starts at it (`>= 2.17.0-0 < 2.18.0-0`).
 
 ### `VERSION.md` (in each managed repo)

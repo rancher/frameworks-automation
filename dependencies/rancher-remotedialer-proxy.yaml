@@ -1,0 +1,40 @@
+# Specialized cascade DAG: rancher ← remotedialer-proxy, for Rancher 2.16 and
+# later (charts v2).
+#
+# remotedialer-proxy's release workflow stages the remotedialer-proxy chart,
+# and rancher/charts indexes it on its staging branch. There is no
+# rancher/charts dev-v2.X branch to bump, so the cascade goes straight from
+# the remotedialer-proxy tag to the rancher bump, and
+# bump-remotedialer-proxy-staging reads the chart version from the staging
+# index.
+#
+# Rancher 2.15 and older, which still bump rancher/charts, are in
+# dependencies/rancher-remotedialer-proxy-legacy.yaml. Each rancher branch is
+# listed in exactly one of the two, so a remotedialer-proxy tag lands in one
+# config only. Add a new rancher minor here when rancher branches.
+#
+# Use .github/workflows/cascade-rancher-chart-remotedialer-proxy.yaml, which
+# picks whichever config lists the requested rancher branch.
+#
+# remotedialer-proxy is a black box here: its own go.mod deps (wrangler)
+# are omitted so the cascade stays narrow. For upgrades that also need
+# wrangler in the same cascade, use the canonical config.
+
+repos:
+  rancher:
+    kind: leaf
+    repo: rancher/rancher
+    token-env: GH_TOKEN_RANCHER
+    version-md: |
+      | Rancher Branch | Rancher Minor |
+      |----------------|---------------|
+      | main           | v2.17         |
+      | release/v2.16  | v2.16         |
+    deps:
+      - {name: remotedialer-proxy, strategy: bump-remotedialer-proxy-staging}
+  remotedialer-proxy:
+    kind: paired
+    repo: rancher/remotedialer-proxy
+    token-env: GH_TOKEN_REMOTEDIALER_PROXY
+    next-tag-strategy: rc
+    deps: []

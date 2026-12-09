@@ -2,12 +2,19 @@ name: Cascade (rancher-chart-remotedialer-proxy)
 
 # Specialized cascade for the rancher ← chart ← remotedialer-proxy path.
 # Walks just that sub-DAG to a chosen rancher branch — see
-# dependencies/rancher-chart-remotedialer-proxy.yaml for the DAG.
+# dependencies/rancher-remotedialer-proxy-legacy.yaml for the DAG.
 #
 # remotedialer-proxy is treated as a black box at the bottom of this
 # sub-DAG: the cascade picks it up at its latest paired tag (no
 # explicit-version input needed). For upgrades that need wrangler bundled
 # in the same cascade, use cascade-rancher.yaml against the canonical config.
+#
+# The rancher branches are split between two configs:
+# dependencies/rancher-remotedialer-proxy-legacy.yaml (Rancher 2.15 and older,
+# through rancher/charts dev-v2.X) and
+# dependencies/rancher-remotedialer-proxy.yaml (Rancher 2.16 and later, charts
+# v2: no rancher/charts bump). Both are passed to the reconciler, which runs
+# the one that lists the requested rancher branch.
 
 on:
   workflow_dispatch:
@@ -54,5 +61,5 @@ jobs:
         run: |
           go run ./cmd/reconciler \
             -mode=cascade \
-            -config=rancher-chart-remotedialer-proxy \
+            -config=rancher-remotedialer-proxy-legacy,rancher-remotedialer-proxy \
             -leaf-branch="$RANCHER_BRANCH"

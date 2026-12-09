@@ -19,7 +19,7 @@
 //	-mode=cascade   Multi-source cascade onto a chosen leaf branch in one
 //	                specific config. -config is required — different
 //	                specialized cascades (rancher-webhook,
-//	                rancher-chart-remotedialer-proxy, …) live in different
+//	                rancher-remotedialer-proxy, …) live in different
 //	                files and produce different cascade tracker issues.
 //	                -config may list several comma-separated configs that
 //	                split the leaf branches between them; the one whose

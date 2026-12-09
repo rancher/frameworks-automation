@@ -57,10 +57,11 @@ func TestPickCascadeConfig(t *testing.T) {
 	}
 }
 
-// TestPickCascadeConfig_WebhookConfigs checks the real webhook configs: every
-// rancher branch is in exactly one of the legacy (rancher/charts dev-v2.X)
-// and charts v2 configs, for both the rc and the unrc workflow.
-func TestPickCascadeConfig_WebhookConfigs(t *testing.T) {
+// TestPickCascadeConfig_ChartsV2Configs checks the real webhook and
+// remotedialer-proxy configs: every rancher branch is in exactly one of the
+// legacy (rancher/charts dev-v2.X) and charts v2 configs, for both the rc and
+// the unrc workflow.
+func TestPickCascadeConfig_ChartsV2Configs(t *testing.T) {
 	cfgs, err := config.LoadAll("../../dependencies")
 	if err != nil {
 		t.Fatalf("LoadAll: %v", err)
@@ -68,6 +69,8 @@ func TestPickCascadeConfig_WebhookConfigs(t *testing.T) {
 	for _, pair := range [][2]string{
 		{"rancher-webhook-legacy", "rancher-webhook"},
 		{"rancher-webhook-legacy-unrc", "rancher-webhook-unrc"},
+		{"rancher-remotedialer-proxy-legacy", "rancher-remotedialer-proxy"},
+		{"rancher-remotedialer-proxy-legacy-unrc", "rancher-remotedialer-proxy-unrc"},
 	} {
 		names := pair[:]
 		for branch, want := range map[string]string{
