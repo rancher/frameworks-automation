@@ -1,0 +1,24 @@
+# rancher ← remotedialer-proxy, mirroring dependencies/rancher-remotedialer-proxy.yaml:
+# charts v2 rancher minors and no chart repo; the rancher bump is a go-get
+# of remotedialer-proxy only (rancher-assets keeps build.yaml in sync).
+repos:
+  rancher:
+    kind: leaf
+    repo: x/rancher
+    version-md: |
+      | Rancher Branch | Rancher Minor |
+      |---|---|
+      | main | v2.17 |
+      | release/v2.16 | v2.16 |
+    deps:
+      - {name: remotedialer-proxy, strategy: go-get}
+  remotedialer-proxy:
+    kind: paired
+    repo: x/remotedialer-proxy
+    next-tag-strategy: rc
+    version-md: |
+      | Remotedialer-proxy Branch | Remotedialer-proxy Minor | Matching Rancher Version |
+      |---|---|---|
+      | main | v0.10 | v2.17 |
+      | release/v0.9 | v0.9 | v2.16 |
+    deps: []

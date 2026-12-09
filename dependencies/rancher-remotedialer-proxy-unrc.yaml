@@ -1,0 +1,41 @@
+# Specialized cascade DAG: rancher ← remotedialer-proxy (unRC variant), for
+# Rancher 2.16 and later (charts v2).
+#
+# Identical to dependencies/rancher-remotedialer-proxy.yaml except
+# remotedialer-proxy's next-tag-strategy is unrc — the cascade-mid prompt
+# asks for the GA tag stripped of the rc.N suffix (v0.5.0-rc.4 → v0.5.0)
+# instead of the next rc. Triggered manually by
+# .github/workflows/unrc-remotedialer-proxy.yaml when the team is ready
+# to cut the GA from an in-flight rc.
+#
+# This config also reacts to remotedialer-proxy tag emissions via cron
+# and tag-emitted (same as the rc-bump variant) so that once the operator
+# cuts the GA tag in remotedialer-proxy's Release workflow, the unrc
+# cascade picks the tag up and propagates it into rancher.
+#
+# Rancher 2.15 and older are in
+# dependencies/rancher-remotedialer-proxy-legacy-unrc.yaml. A
+# remotedialer-proxy tag lands in whichever config lists the rancher minor it
+# pairs with.
+#
+# remotedialer-proxy is a black box here: its own go.mod deps (wrangler)
+# are omitted so the cascade stays narrow.
+
+repos:
+  rancher:
+    kind: leaf
+    repo: rancher/rancher
+    token-env: GH_TOKEN_RANCHER
+    version-md: |
+      | Rancher Branch | Rancher Minor |
+      |----------------|---------------|
+      | main           | v2.17         |
+      | release/v2.16  | v2.16         |
+    deps:
+      - {name: remotedialer-proxy, strategy: go-get}
+  remotedialer-proxy:
+    kind: paired
+    repo: rancher/remotedialer-proxy
+    token-env: GH_TOKEN_REMOTEDIALER_PROXY
+    next-tag-strategy: unrc
+    deps: []

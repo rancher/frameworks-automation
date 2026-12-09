@@ -13,6 +13,13 @@ name: UnRC remotedialer-proxy
 # explicit-version input needed). The operator still cuts the actual tag
 # in remotedialer-proxy's own Release workflow — the reconciler only
 # suggests it.
+#
+# The rancher branches are split between two configs:
+# dependencies/rancher-remotedialer-proxy-legacy-unrc.yaml (Rancher 2.15 and
+# older, through rancher/charts dev-v2.X) and
+# dependencies/rancher-remotedialer-proxy-unrc.yaml (Rancher 2.16 and later,
+# charts v2: no rancher/charts bump). Both are passed to the reconciler, which
+# runs the one that lists the requested rancher branch.
 
 on:
   workflow_dispatch:
@@ -59,5 +66,5 @@ jobs:
         run: |
           go run ./cmd/reconciler \
             -mode=cascade \
-            -config=rancher-chart-remotedialer-proxy-unrc \
+            -config=rancher-remotedialer-proxy-legacy-unrc,rancher-remotedialer-proxy-unrc \
             -leaf-branch="$RANCHER_BRANCH"

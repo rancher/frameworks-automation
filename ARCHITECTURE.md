@@ -183,17 +183,20 @@ expands to the value with the `v` prefix, so `dev-{rancher-minor}` →
 
 **Charts v2 split.** From Rancher 2.16 on, a component's release workflow
 stages its chart, rancher/charts indexes it on its `staging` branch, and
-there is no `dev-v2.X` branch to bump. Each webhook cascade therefore has two
-configs that split the rancher branches between them:
+there is no `dev-v2.X` branch to bump. The webhook and remotedialer-proxy
+cascades therefore each have two configs that split the rancher branches
+between them:
 
 ```
 config                                          rancher branches        DAG
 rancher-webhook-legacy(-unrc).yaml              release/v2.15 and older webhook → chart (dev-v2.X) → rancher
 rancher-webhook(-unrc).yaml                     main, release/v2.16     webhook → rancher (bump-webhook-staging)
+rancher-remotedialer-proxy-legacy(-unrc).yaml   release/v2.15 and older remotedialer-proxy → chart (dev-v2.X) → rancher
+rancher-remotedialer-proxy(-unrc).yaml          main, release/v2.16     remotedialer-proxy → rancher (go-get)
 ```
 
-A webhook tag lands in whichever config lists the rancher minor it pairs
-with (pass 1 skips a config whose leaf table doesn't list it). The cascade
+A webhook or remotedialer-proxy tag lands in whichever config lists the
+rancher minor it pairs with (pass 1 skips a config whose leaf table doesn't list it). The cascade
 workflows pass both configs as `-config=a,b`, and the reconciler runs the
 one whose leaf `version-md` lists `-leaf-branch`. A new rancher minor goes
 in the charts v2 config only.
@@ -207,6 +210,11 @@ the legacy ones can be deleted together with the legacy configs:
   every Rancher release line. It gets `RANCHER_MINOR` (the leaf minor
   without the `v`, e.g. `2.17`) and only considers the entries whose
   `catalog.cattle.io/rancher-version` starts at it (`>= 2.17.0-0 < 2.18.0-0`).
+- The charts v2 remotedialer-proxy configs bump rancher with plain `go-get`:
+  only `go.mod` changes. The chart version in rancher's `build.yaml` is kept
+  in sync by the rancher-assets automation until the chart is part of
+  rancher/rancher itself, so the cascade neither waits for the chart nor
+  edits `build.yaml`.
 
 ### `VERSION.md` (in each managed repo)
 

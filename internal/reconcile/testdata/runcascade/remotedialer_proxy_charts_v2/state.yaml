@@ -1,0 +1,46 @@
+automation_repo: rancher/release-automation
+github_actor: tomleb
+
+# Rancher main (v2.17). remotedialer-proxy main is at its latest tag, so the
+# cascade picks it up at paired-latest and goes straight to the rancher bump: no
+# rancher/charts stage to wait on.
+trigger:
+  leaf_branch: main
+  independents: {}
+
+modules:
+  rancher: [github.com/x/rancher]
+  remotedialer-proxy: [github.com/x/remotedialer-proxy]
+
+repos:
+  x/rancher:
+    gh_repo: x/rancher
+    default_branch: main
+    tags: [v2.17.0-alpha1]
+    branches:
+      main:
+        files:
+          go.mod: |
+            module github.com/x/rancher
+            go 1.24
+            require github.com/x/remotedialer-proxy v0.10.0-rc.5
+        ahead_of:
+          v2.17.0-alpha1: 0
+
+  x/remotedialer-proxy:
+    gh_repo: x/remotedialer-proxy
+    default_branch: main
+    tags: [v0.10.0-rc.6, v0.10.0-rc.5]
+    branches:
+      main:
+        files:
+          go.mod: |
+            module github.com/x/remotedialer-proxy
+            go 1.24
+        ahead_of:
+          v0.10.0-rc.6: 0
+    tag_files:
+      v0.10.0-rc.6:
+        go.mod: |
+          module github.com/x/remotedialer-proxy
+          go 1.24

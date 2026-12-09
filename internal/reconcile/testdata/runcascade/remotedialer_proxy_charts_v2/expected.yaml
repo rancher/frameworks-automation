@@ -1,0 +1,27 @@
+# One stage: the rancher bump, opened right away as a plain go-get. No chart
+# stage and no CHART_REF / RANCHER_MINOR: build.yaml is left to rancher-assets.
+
+sources:
+  - {name: remotedialer-proxy, version: v0.10.0-rc.6, explicit: false}
+
+stages:
+  - layer: 1
+    bumps:
+      - repo: rancher
+        branch: main
+        deps:
+          - {dep: remotedialer-proxy, module: github.com/x/remotedialer-proxy, version: v0.10.0-rc.6, strategy: go-get}
+    tags: []
+
+issue:
+  title: "[cascade:test] rancher main"
+  labels:
+    - cascade-op
+    - "config:test"
+    - "leaf:rancher:main"
+
+prs_opened:
+  - repo: x/rancher
+    base: main
+    modules:
+      - {path: github.com/x/remotedialer-proxy, version: v0.10.0-rc.6}

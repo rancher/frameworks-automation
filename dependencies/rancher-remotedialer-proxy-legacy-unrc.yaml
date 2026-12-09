@@ -1,6 +1,6 @@
 # Specialized cascade DAG: rancher ← chart ← remotedialer-proxy (unRC variant).
 #
-# Identical to dependencies/rancher-chart-remotedialer-proxy.yaml except
+# Identical to dependencies/rancher-remotedialer-proxy-legacy.yaml except
 # remotedialer-proxy's next-tag-strategy is unrc — the cascade-mid prompt
 # asks for the GA tag stripped of the rc.N suffix (v0.5.0-rc.4 → v0.5.0)
 # instead of the next rc. Triggered manually by
@@ -15,6 +15,13 @@
 #
 # remotedialer-proxy is a black box here: its own go.mod deps (wrangler)
 # are omitted so the cascade stays narrow.
+#
+# Rancher 2.15 and older only. From Rancher 2.16 on, remotedialer-proxy's
+# release workflow stages its chart (charts v2) and there is no rancher/charts
+# dev-v2.X branch to bump: those rancher branches live in
+# dependencies/rancher-remotedialer-proxy.yaml (and -unrc.yaml). A
+# remotedialer-proxy tag lands in whichever config lists the rancher minor it
+# pairs with.
 
 repos:
   rancher:
@@ -24,8 +31,6 @@ repos:
     version-md: |
       | Rancher Branch | Rancher Minor |
       |----------------|---------------|
-      | main           | v2.17         |
-      | release/v2.16  | v2.16         |
       | release/v2.15  | v2.15         |
       | release/v2.14  | v2.14         |
       | release/v2.13  | v2.13         |
