@@ -36,6 +36,20 @@ func (b *fakeBumper) scriptNoOp(repo, base string) {
 	b.script[bumperKey(repo, base)] = &pr.Result{NoOp: true, Notes: "scripted no-op"}
 }
 
+// scriptPending makes every Open call matching (repo, base) report that a
+// strategy isn't ready yet, until clearScript removes it.
+func (b *fakeBumper) scriptPending(repo, base string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.script[bumperKey(repo, base)] = &pr.Result{Pending: true, Notes: "scripted not-ready"}
+}
+
+func (b *fakeBumper) clearScript(repo, base string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	delete(b.script, bumperKey(repo, base))
+}
+
 func (b *fakeBumper) Open(ctx context.Context, req pr.Request) (*pr.Result, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()

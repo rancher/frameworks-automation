@@ -150,6 +150,19 @@ to `go-get` if omitted. Strategies in the registry today:
 - `bump-webhook-staging` — runs the embedded `bump-webhook-staging.sh`
   against the rancher clone: same edit as `bump-webhook`, with the chart
   version read from the charts v2 `staging` index for `RANCHER_MINOR`.
+  Currently unreferenced (the charts v2 webhook configs use `wait-webhook`
+  while rancher-assets owns `build.yaml`); retained until the chart is part of
+  rancher/rancher directly.
+- `wait-webhook` — runs the embedded `wait-webhook.sh` against the rancher
+  clone. It never changes the tree: it checks that `build.yaml`'s
+  `webhookVersion` carries the tagged webhook version, and reports "not ready
+  yet" until it does.
+- `wait-bump-remotedialer-proxy` — runs the embedded
+  `wait-bump-remotedialer-proxy.sh` against the rancher clone. It bumps
+  remotedialer-proxy in `go.mod` right away (never `build.yaml`), so the PR
+  opens without waiting. Once `go.mod` needs no change, it reports "not ready
+  yet" until `build.yaml`'s `remoteDialerProxyVersion` carries the tagged
+  version.
 - `chart-bump-webhook` — runs the embedded `chart-bump-webhook.sh` against
   the chart clone (updates `packages/rancher-webhook/package.yaml`, runs
   `make charts`, prepends `release.yaml`).
@@ -171,6 +184,26 @@ expose it in `scripts.go`, and register a `scriptStrategy` entry in
   merge before its own stage opens, but no in-tree action is taken. Drives
   the cascade DAG; ignored by the bump-op auto-dispatch path.
 
+**Not ready yet.** A strategy may report that its precondition isn't met (a
+wait on another automation) instead of succeeding or failing: it returns
+`pr.ErrNotReady`, and script strategies exit with status 75 (`EX_TEMPFAIL`).
+The bumper then commits and pushes nothing, opens no PR, and returns
+`Result.Pending`. The reconciler leaves the bump untouched, logs it, and
+retries on its next run, so the run still succeeds. The strategy decides what
+is "not ready" and what is an error. Because a bundle is one PR, a not-ready
+strategy holds back every dep bundled with it, and the downstream is cloned on
+every attempt.
+
+**Waiting after merge.** A strategy that waits on something only after its own
+PR has merged (`config.Strategy.Waits()`: the `wait-*` strategies) keeps its
+cascade bump open: when the PR merges the bump becomes `waiting` ("merged,
+waiting"), not `merged`, so the stage doesn't complete. Each reconcile then
+re-runs the strategy against the freshly cloned base branch: not ready keeps it
+waiting, and a no-op (the strategy is satisfied and has nothing to change)
+marks it `merged`. This only applies to bumps with such a strategy; every other
+merged bump is terminal as before. The bump-op (tag-emitted/cron) path doesn't
+do this and treats a merged PR as done.
+
 Strategies must be **idempotent** — running one twice on a tree already at the
 target version must produce no diff. The bumper relies on `git status` after
 all strategies in a bundle have run to detect the no-op case.
@@ -190,9 +223,9 @@ between them:
 ```
 config                                          rancher branches        DAG
 rancher-webhook-legacy(-unrc).yaml              release/v2.15 and older webhook → chart (dev-v2.X) → rancher
-rancher-webhook(-unrc).yaml                     main, release/v2.16     webhook → rancher (bump-webhook-staging)
+rancher-webhook(-unrc).yaml                     main, release/v2.16     webhook → rancher (wait-webhook)
 rancher-remotedialer-proxy-legacy(-unrc).yaml   release/v2.15 and older remotedialer-proxy → chart (dev-v2.X) → rancher
-rancher-remotedialer-proxy(-unrc).yaml          main, release/v2.16     remotedialer-proxy → rancher (go-get)
+rancher-remotedialer-proxy(-unrc).yaml          main, release/v2.16     remotedialer-proxy → rancher (wait-bump-remotedialer-proxy)
 ```
 
 A webhook or remotedialer-proxy tag lands in whichever config lists the
@@ -206,15 +239,12 @@ the legacy ones can be deleted together with the legacy configs:
 
 - `bump-webhook` (legacy) reads rancher/charts' `index.yaml` on `CHART_REF`,
   the chart repo's `dev-v2.X` branch for the leaf minor.
-- `bump-webhook-staging` (charts v2) reads the `staging` index, which holds
-  every Rancher release line. It gets `RANCHER_MINOR` (the leaf minor
-  without the `v`, e.g. `2.17`) and only considers the entries whose
-  `catalog.cattle.io/rancher-version` starts at it (`>= 2.17.0-0 < 2.18.0-0`).
-- The charts v2 remotedialer-proxy configs bump rancher with plain `go-get`:
-  only `go.mod` changes. The chart version in rancher's `build.yaml` is kept
-  in sync by the rancher-assets automation until the chart is part of
-  rancher/rancher itself, so the cascade neither waits for the chart nor
-  edits `build.yaml`.
+- The charts v2 configs don't bump `build.yaml`: the rancher-assets
+  automation owns the chart versions there until the chart is part of
+  rancher/rancher itself. Their rancher stage uses a strategy that waits for
+  rancher-assets instead (`wait-webhook`, `wait-bump-remotedialer-proxy`; see
+  "Not ready yet" above). `bump-webhook-staging` (reads the `staging` index
+  using `RANCHER_MINOR`) is currently unreferenced.
 
 ### `VERSION.md` (in each managed repo)
 

@@ -2,9 +2,11 @@ package pr
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -16,6 +18,10 @@ import (
 // implementation must be idempotent — running it twice on a tree already at
 // the target version must produce no diff. The bumper relies on `git status`
 // after all strategies in a bundle have run to detect the no-op case.
+//
+// Apply may return ErrNotReady (wrapped is fine) when a precondition isn't met
+// yet; the bumper then opens no PR and reports Result.Pending, and the
+// reconciler retries on its next run without failing.
 type Strategy interface {
 	Apply(ctx context.Context, repoDir string, m Module) error
 }
@@ -31,6 +37,8 @@ var strategies = map[config.Strategy]Strategy{
 	config.StrategyBumpWebhookStaging:         scriptStrategy{name: "bump-webhook-staging", body: scripts.BumpWebhookStaging},
 	config.StrategyChartBumpWebhook:           scriptStrategy{name: "chart-bump-webhook", body: scripts.ChartBumpWebhook},
 	config.StrategyBumpRemotedialerProxy:      scriptStrategy{name: "bump-remotedialer-proxy", body: scripts.BumpRemotedialerProxy},
+	config.StrategyWaitWebhook:                scriptStrategy{name: "wait-webhook", body: scripts.WaitWebhook},
+	config.StrategyWaitBumpRemotedialerProxy:  scriptStrategy{name: "wait-bump-remotedialer-proxy", body: scripts.WaitBumpRemotedialerProxy},
 	config.StrategyChartBumpRemotedialerProxy: scriptStrategy{name: "chart-bump-remotedialer-proxy", body: scripts.ChartBumpRemotedialerProxy},
 }
 
@@ -141,5 +149,10 @@ func (s scriptStrategy) Apply(ctx context.Context, repoDir string, m Module) err
 	if m.ChartMajor != "" {
 		env = append(env, "CHART_MAJOR="+m.ChartMajor)
 	}
-	return run(ctx, repoDir, env, f.Name(), m.Version)
+	err = run(ctx, repoDir, env, f.Name(), m.Version)
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) && exitErr.ExitCode() == NotReadyExitCode {
+		return fmt.Errorf("script strategy %q: %w", s.name, ErrNotReady)
+	}
+	return err
 }

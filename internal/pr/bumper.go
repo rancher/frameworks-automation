@@ -91,16 +91,30 @@ type Module struct {
 }
 
 type Result struct {
-	PR    *ghclient.PR
-	NoOp  bool   // already at requested version; no PR opened
-	Reuse bool   // a PR for HeadBranch already existed; returned as-is
-	Notes string // human-readable summary for logging
+	PR   *ghclient.PR
+	NoOp bool // already at requested version; no PR opened
+	// Pending means a strategy reported ErrNotReady: nothing was committed or
+	// pushed and no PR was opened, and the caller should simply try again on
+	// its next run. It is not an error.
+	Pending bool
+	Reuse   bool   // a PR for HeadBranch already existed; returned as-is
+	Notes   string // human-readable summary for logging
 }
+
+// ErrNotReady is returned by a strategy whose precondition isn't met yet (for
+// example, waiting for another automation to update a file in the downstream
+// repo). It is not a failure: the bumper turns it into Result.Pending, nothing
+// is committed or pushed, and the caller retries on its next run. Script
+// strategies signal it by exiting with NotReadyExitCode.
+var ErrNotReady = errors.New("strategy not ready yet")
+
+// NotReadyExitCode is the exit status (EX_TEMPFAIL) with which a script
+// strategy reports ErrNotReady. Any other non-zero status is a failure.
+const NotReadyExitCode = 75
 
 // ErrNotAGoModule is returned when a go-get strategy is requested but the
 // cloned repo has no go.mod at the root.
 var ErrNotAGoModule = errors.New("repo has no go.mod at root")
-
 
 // Open executes the bump end-to-end. Returns Result.NoOp when go.mod was
 // already at the requested version (no commit, no PR). Returns Result.Reuse
@@ -182,6 +196,8 @@ func (b *Bumper) Open(ctx context.Context, req Request) (*Result, error) {
 // Return shape:
 //   - (nil, err)            → strategy or git step failed
 //   - (NoOp result, nil)    → nothing changed; caller should skip push
+//   - (Pending result, nil) → a strategy isn't ready yet; caller should skip
+//     push and retry later
 //   - (nil, nil)            → committed; caller should proceed with push + PR
 func (b *Bumper) applyBundle(ctx context.Context, repoDir string, req Request) (*Result, error) {
 	if err := configureIdentity(ctx, repoDir); err != nil {
@@ -205,6 +221,10 @@ func (b *Bumper) applyBundle(ctx context.Context, repoDir string, req Request) (
 			return nil, fmt.Errorf("%s %s: %w", req.Repo, m.Path, err)
 		}
 		if err := impl.Apply(ctx, repoDir, m); err != nil {
+			if errors.Is(err, ErrNotReady) {
+				return &Result{Pending: true,
+					Notes: fmt.Sprintf("%s: %s not ready yet (%v); will retry on the next run", req.Repo, m.Path, err)}, nil
+			}
 			return nil, err
 		}
 	}

@@ -4,8 +4,15 @@
 # webhook's release workflow stages the rancher-webhook chart, and
 # rancher/charts indexes it on its staging branch. There is no rancher/charts
 # dev-v2.X branch to bump, so the cascade goes straight from the webhook tag
-# to the rancher bump, and bump-webhook-staging reads the chart version from
-# the staging index.
+# to the rancher bump.
+#
+# The rancher stage never bumps anything for now. rancher's go.mod does not
+# require webhook, and the chart version in rancher's build.yaml is kept in
+# sync by the rancher-assets automation. wait-webhook only checks build.yaml:
+# until rancher-assets has landed the new webhook version it reports "not
+# ready yet" (no PR, and the reconciler run still succeeds), and once it has,
+# the stage is done. Once the chart is part of rancher/rancher directly, this
+# can go back to a real bump of build.yaml.
 #
 # Rancher 2.15 and older, which still bump rancher/charts, are in
 # dependencies/rancher-webhook-legacy.yaml. Each rancher branch is listed in
@@ -26,7 +33,7 @@ repos:
       | main           | v2.17         |
       | release/v2.16  | v2.16         |
     deps:
-      - {name: webhook, strategy: bump-webhook-staging}
+      - {name: webhook, strategy: wait-webhook}
   webhook:
     kind: paired
     repo: rancher/webhook

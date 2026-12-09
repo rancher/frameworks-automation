@@ -74,7 +74,23 @@ type Bump struct {
 	Deps   []DepBump `yaml:"deps"`
 	PR     int       `yaml:"pr,omitempty"`
 	PRURL  string    `yaml:"pr_url,omitempty"`
-	State  string    `yaml:"state,omitempty"` // "" | open | ci-failing | approved | merged | closed
+	State  string    `yaml:"state,omitempty"` // "" | open | ci-failing | approved | waiting | merged | closed
+}
+
+// BumpStateWaiting is a bump whose PR merged but whose strategy still has
+// something to wait for (see config.Strategy.Waits). It is not "merged": the
+// stage doesn't complete until the strategy is satisfied.
+const BumpStateWaiting = "waiting"
+
+// WaitsAfterMerge reports whether any dep in the bump uses a strategy that can
+// wait on something after the bump's own PR merges.
+func (b Bump) WaitsAfterMerge() bool {
+	for _, d := range b.Deps {
+		if d.Strategy.Waits() {
+			return true
+		}
+	}
+	return false
 }
 
 // DepBump is one (dep, module, version) triple inside a Bump's bundle.
@@ -350,8 +366,11 @@ func renderDepList(deps []DepBump) string {
 }
 
 func displayState(s string) string {
-	if s == "" {
+	switch s {
+	case "":
 		return "open"
+	case BumpStateWaiting:
+		return "merged, waiting"
 	}
 	return s
 }
@@ -399,7 +418,7 @@ func renderBumpRef(b Bump) string {
 	if b.State == "ci-failing" && b.PRURL != "" {
 		state = fmt.Sprintf("[%s](%s/checks)", state, b.PRURL)
 	}
-	if b.PRURL != "" && !isTerminalState(b.State) {
+	if b.PRURL != "" && !isTerminalState(b.State) && b.State != BumpStateWaiting {
 		state = fmt.Sprintf("%s · [checks](%s/checks)", state, b.PRURL)
 	}
 	if b.PRURL == "" {

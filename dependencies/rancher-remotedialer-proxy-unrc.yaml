@@ -32,7 +32,7 @@ repos:
       | main           | v2.17         |
       | release/v2.16  | v2.16         |
     deps:
-      - {name: remotedialer-proxy, strategy: go-get}
+      - {name: remotedialer-proxy, strategy: wait-bump-remotedialer-proxy}
   remotedialer-proxy:
     kind: paired
     repo: rancher/remotedialer-proxy
