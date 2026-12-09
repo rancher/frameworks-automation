@@ -167,6 +167,9 @@ func (r *Reconciler) bumpTarget(ctx context.Context, dep, version, leafBranch, d
 	}
 	log.Printf("bump: %s", res.Notes)
 	switch {
+	case res.Pending:
+		// A strategy isn't ready yet; not an error. The next run retries.
+		return false, nil
 	case res.NoOp:
 		target.State = "merged"
 		return true, nil

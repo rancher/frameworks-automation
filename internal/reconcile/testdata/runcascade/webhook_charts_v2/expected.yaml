@@ -1,6 +1,5 @@
-# One stage: the rancher bump, opened right away with RANCHER_MINOR=2.17, which
-# bump-webhook-staging uses to pick the v2.17 entry out of the staging index.
-# No CHART_REF: the strategy always reads staging.
+# One stage: the rancher stage (wait-webhook). No chart stage and no CHART_REF
+# / RANCHER_MINOR: build.yaml is left to rancher-assets.
 
 sources:
   - {name: webhook, version: v0.13.0-rc.11, explicit: false}
@@ -11,7 +10,7 @@ stages:
       - repo: rancher
         branch: main
         deps:
-          - {dep: webhook, module: github.com/x/webhook, version: v0.13.0-rc.11, strategy: bump-webhook-staging}
+          - {dep: webhook, module: github.com/x/webhook, version: v0.13.0-rc.11, strategy: wait-webhook}
     tags: []
 
 issue:
@@ -25,4 +24,4 @@ prs_opened:
   - repo: x/rancher
     base: main
     modules:
-      - {path: github.com/x/webhook, version: v0.13.0-rc.11, rancher_minor: "2.17"}
+      - {path: github.com/x/webhook, version: v0.13.0-rc.11}

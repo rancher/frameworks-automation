@@ -1,5 +1,5 @@
-# One stage: the rancher bump, opened right away as a plain go-get. No chart
-# stage and no CHART_REF / RANCHER_MINOR: build.yaml is left to rancher-assets.
+# One stage: the rancher stage (wait-bump-remotedialer-proxy). No chart stage
+# and no CHART_REF / RANCHER_MINOR: build.yaml is left to rancher-assets.
 
 sources:
   - {name: remotedialer-proxy, version: v0.10.0-rc.6, explicit: false}
@@ -10,7 +10,7 @@ stages:
       - repo: rancher
         branch: main
         deps:
-          - {dep: remotedialer-proxy, module: github.com/x/remotedialer-proxy, version: v0.10.0-rc.6, strategy: go-get}
+          - {dep: remotedialer-proxy, module: github.com/x/remotedialer-proxy, version: v0.10.0-rc.6, strategy: wait-bump-remotedialer-proxy}
     tags: []
 
 issue:

@@ -51,7 +51,8 @@ const (
 // Each value maps to a registered implementation in internal/pr; the bumper
 // dispatches per-dep within a bundle. StrategyOrder is special: it expresses
 // a sequencing-only edge (the downstream waits on this dep's bumps to merge
-// before its own stage opens, but no in-tree action is taken).
+// before its own stage opens, but no in-tree action is taken). The wait-*
+// strategies may report "not ready yet" (pr.ErrNotReady) instead of bumping.
 type Strategy string
 
 const (
@@ -61,9 +62,19 @@ const (
 	StrategyBumpWebhookStaging         Strategy = "bump-webhook-staging"
 	StrategyChartBumpWebhook           Strategy = "chart-bump-webhook"
 	StrategyBumpRemotedialerProxy      Strategy = "bump-remotedialer-proxy"
+	StrategyWaitWebhook                Strategy = "wait-webhook"
+	StrategyWaitBumpRemotedialerProxy  Strategy = "wait-bump-remotedialer-proxy"
 	StrategyChartBumpRemotedialerProxy Strategy = "chart-bump-remotedialer-proxy"
 	StrategyOrder                      Strategy = "order"
 )
+
+// Waits reports whether the strategy may report "not ready yet" (pr.ErrNotReady)
+// for a condition that only becomes true after its own PR has merged. The
+// cascade keeps such a bump open after merge, re-running it each reconcile
+// until the strategy is satisfied.
+func (s Strategy) Waits() bool {
+	return s == StrategyWaitWebhook || s == StrategyWaitBumpRemotedialerProxy
+}
 
 // PostBundleHook names a procedure run on the working tree after every bump
 // bundle's strategies + tidy pass complete and before the commit. Each value
@@ -314,6 +325,8 @@ func knownStrategy(s Strategy) bool {
 		StrategyBumpWebhookStaging,
 		StrategyChartBumpWebhook,
 		StrategyBumpRemotedialerProxy,
+		StrategyWaitWebhook,
+		StrategyWaitBumpRemotedialerProxy,
 		StrategyChartBumpRemotedialerProxy,
 		StrategyOrder:
 		return true

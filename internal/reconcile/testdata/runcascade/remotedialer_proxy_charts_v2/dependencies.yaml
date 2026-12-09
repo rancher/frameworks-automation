@@ -1,6 +1,7 @@
 # rancher ← remotedialer-proxy, mirroring dependencies/rancher-remotedialer-proxy.yaml:
-# charts v2 rancher minors and no chart repo; the rancher bump is a go-get
-# of remotedialer-proxy only (rancher-assets keeps build.yaml in sync).
+# charts v2 rancher minors and no chart repo; the rancher stage is
+# wait-bump-remotedialer-proxy (waits for rancher-assets, then bumps go.mod).
+# The fake bumper opens a PR regardless, so this covers the config shape only.
 repos:
   rancher:
     kind: leaf
@@ -11,7 +12,7 @@ repos:
       | main | v2.17 |
       | release/v2.16 | v2.16 |
     deps:
-      - {name: remotedialer-proxy, strategy: go-get}
+      - {name: remotedialer-proxy, strategy: wait-bump-remotedialer-proxy}
   remotedialer-proxy:
     kind: paired
     repo: x/remotedialer-proxy

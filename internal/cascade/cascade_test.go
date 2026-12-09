@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/rancher/release-automation/internal/config"
 )
 
 func TestRoundTripState(t *testing.T) {
@@ -333,5 +335,28 @@ func TestSameExplicitSources(t *testing.T) {
 		if got := SameExplicitSources(c.a, c.b); got != c.want {
 			t.Errorf("%s: got %v want %v", c.name, got, c.want)
 		}
+	}
+}
+
+func TestRender_WaitingBumpIsNotDone(t *testing.T) {
+	op := Op{
+		LeafRepo: "rancher", LeafBranch: "main",
+		Stages: []Stage{{Layer: 1, Bumps: []Bump{{
+			Repo: "rancher", Branch: "main", PR: 7, PRURL: "https://github.com/x/rancher/pull/7", State: BumpStateWaiting,
+			Deps: []DepBump{{Dep: "remotedialer-proxy", Module: "github.com/rancher/remotedialer-proxy", Version: "v0.10.0-rc.6", Strategy: config.StrategyWaitBumpRemotedialerProxy}},
+		}}}},
+	}
+	body, err := Render(op, time.Unix(0, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(body, "- [ ] bump `rancher` `main`") {
+		t.Errorf("a waiting bump must be unchecked:\n%s", body)
+	}
+	if !strings.Contains(body, "(merged, waiting)") {
+		t.Errorf("a waiting bump should say so:\n%s", body)
+	}
+	if !op.Stages[0].Bumps[0].WaitsAfterMerge() {
+		t.Errorf("WaitsAfterMerge = false for a wait strategy")
 	}
 }

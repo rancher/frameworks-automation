@@ -225,7 +225,9 @@ func (r *Reconciler) openCascadeStageBumps(ctx context.Context, op *cascade.Op, 
 	mutated := false
 	for i := range op.Stages[stage].Bumps {
 		bp := &op.Stages[stage].Bumps[i]
-		if bp.PR != 0 || !bumpReady(bp) {
+		// A bump with a PR is done here, except one waiting after its PR
+		// merged: its strategy runs again each reconcile until satisfied.
+		if (bp.PR != 0 && bp.State != cascade.BumpStateWaiting) || !bumpReady(bp) {
 			continue
 		}
 		downstream, ok := r.cfg.Repos[bp.Repo]
@@ -266,6 +268,10 @@ func (r *Reconciler) openCascadeStageBumps(ctx context.Context, op *cascade.Op, 
 		}
 		log.Printf("cascade: %s", res.Notes)
 		switch {
+		case res.Pending:
+			// A strategy isn't ready yet (e.g. waiting for rancher-assets). Not
+			// an error: leave the bump untouched so the next run retries it.
+			continue
 		case res.NoOp:
 			bp.State = "merged"
 			mutated = true

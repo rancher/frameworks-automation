@@ -116,7 +116,9 @@ func (r *Reconciler) pollCascadeBumps(ctx context.Context, op *cascade.Op) (bool
 	stage := &op.Stages[op.CurrentStage]
 	for i := range stage.Bumps {
 		bp := &stage.Bumps[i]
-		if bp.PR == 0 || isTerminal(bp.State) {
+		// A waiting bump's PR already merged; openCascadeStageBumps re-runs
+		// its strategy until it is satisfied. Don't re-derive its state here.
+		if bp.PR == 0 || isTerminal(bp.State) || bp.State == cascade.BumpStateWaiting {
 			continue
 		}
 		downstream, ok := r.cfg.Repos[bp.Repo]
@@ -133,11 +135,16 @@ func (r *Reconciler) pollCascadeBumps(ctx context.Context, op *cascade.Op) (bool
 			return mutated, err
 		}
 		newState := derivePRState(pr)
+		if newState == "merged" && bp.WaitsAfterMerge() {
+			// Merged, but the strategy may still be waiting on something
+			// (e.g. rancher-assets). Not done until it is satisfied.
+			newState = cascade.BumpStateWaiting
+		}
 		if newState != bp.State {
 			log.Printf("passCascade: %s %s PR #%d: %q -> %q", bp.Repo, bp.Branch, bp.PR, displayState(bp.State), newState)
 			bp.State = newState
 			mutated = true
-			if newState == "merged" && strings.HasPrefix(pr.HeadRef, "automation/") {
+			if (newState == "merged" || newState == cascade.BumpStateWaiting) && strings.HasPrefix(pr.HeadRef, "automation/") {
 				if err := r.gh.DeleteBranch(ctx, ghRepo, pr.HeadRef); err != nil {
 					log.Printf("passCascade: delete branch %s: %v", pr.HeadRef, err)
 				}

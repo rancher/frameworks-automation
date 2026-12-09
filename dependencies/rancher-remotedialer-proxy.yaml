@@ -6,10 +6,13 @@
 # rancher/charts dev-v2.X branch to bump, so the cascade goes straight from
 # the remotedialer-proxy tag to the rancher bump.
 #
-# The rancher bump only updates remotedialer-proxy's go.mod (go-get). The
-# chart version in rancher's build.yaml is kept in sync by the rancher-assets
-# automation, so this cascade does not touch it. Once the chart is part of
-# rancher/rancher directly, this bump can go back to updating build.yaml.
+# The chart version in rancher's build.yaml is kept in sync by the
+# rancher-assets automation, which does not update go.mod. wait-bump-
+# remotedialer-proxy bumps remotedialer-proxy in go.mod right away, so the PR
+# opens without waiting. It never edits build.yaml: after the PR has merged
+# the stage stays open until rancher-assets has landed the new version ("not
+# ready yet" doesn't fail the reconciler run). Once the chart is part of
+# rancher/rancher directly, this can go back to bumping build.yaml too.
 #
 # Rancher 2.15 and older, which still bump rancher/charts, are in
 # dependencies/rancher-remotedialer-proxy-legacy.yaml. Each rancher branch is
@@ -34,7 +37,7 @@ repos:
       | main           | v2.17         |
       | release/v2.16  | v2.16         |
     deps:
-      - {name: remotedialer-proxy, strategy: go-get}
+      - {name: remotedialer-proxy, strategy: wait-bump-remotedialer-proxy}
   remotedialer-proxy:
     kind: paired
     repo: rancher/remotedialer-proxy
